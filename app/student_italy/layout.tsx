@@ -16,16 +16,27 @@ export default function StudentItalyLayout({ children }: { children: ReactNode }
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const raw = sessionStorage.getItem("studentInfo")
-    if (raw) {
-      try {
-        setStudentInfoState(JSON.parse(raw) as PortalStudentInfo)
-      } catch {
-        router.push("/")
+    try {
+      const raw = sessionStorage.getItem("studentInfo")
+      const cached = raw ? JSON.parse(raw) : null
+      if (cached && (typeof cached.email === "string" || typeof cached.folderId === "string")) {
+        const email = typeof cached.email === "string" ? cached.email.trim() : ""
+        const folderId = typeof cached.folderId === "string" ? cached.folderId.trim() : ""
+        if (email || folderId) {
+          setStudentInfoState({
+            ...cached,
+            email,
+            folderId,
+            name: typeof cached.name === "string" ? cached.name : "Student",
+          })
+          setLoading(false)
+          return
+        }
       }
-    } else {
-      router.push("/")
+    } catch (error) {
+      console.error("Could not read the student portal session:", error)
     }
+    router.replace("/")
     setLoading(false)
   }, [router])
 
@@ -124,3 +135,4 @@ export default function StudentItalyLayout({ children }: { children: ReactNode }
     </StudentPortalProvider>
   )
 }
+
